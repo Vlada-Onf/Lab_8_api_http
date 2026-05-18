@@ -14,6 +14,14 @@ class _UsersScreenState extends State<UsersScreen> {
   List<User> _users = [];
   bool _isLoading = true;
   String? _error;
+  String _searchQuery = '';
+
+  List<User> get _filteredUsers {
+    if (_searchQuery.isEmpty) return _users;
+    return _users.where((user) {
+      return user.name.toLowerCase().contains(_searchQuery.toLowerCase());
+    }).toList();
+  }
 
   @override
   void initState() {
@@ -45,7 +53,18 @@ class _UsersScreenState extends State<UsersScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Users List'),
+        title: TextField(
+          onChanged: (value) {
+            setState(() {
+              _searchQuery = value;
+            });
+          },
+          decoration: const InputDecoration(
+            hintText: 'Search by name...',
+            border: InputBorder.none,
+            prefixIcon: Icon(Icons.search),
+          ),
+        ),
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
@@ -62,7 +81,7 @@ class _UsersScreenState extends State<UsersScreen> {
       return _buildLoadingState();
     } else if (_error != null) {
       return _buildErrorState();
-    } else if (_users.isEmpty) {
+    } else if (_filteredUsers.isEmpty) {
       return _buildEmptyState();
     } else {
       return _buildSuccessState();
@@ -116,15 +135,15 @@ class _UsersScreenState extends State<UsersScreen> {
   }
 
   Widget _buildEmptyState() {
-    return const Center(
+    return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.people_outline, size: 64, color: Colors.grey),
-          SizedBox(height: 16),
+          const Icon(Icons.people_outline, size: 64, color: Colors.grey),
+          const SizedBox(height: 16),
           Text(
-            'No users found',
-            style: TextStyle(fontSize: 18),
+            _searchQuery.isEmpty ? 'No users found' : 'No matching users',
+            style: const TextStyle(fontSize: 18),
           ),
         ],
       ),
@@ -135,9 +154,9 @@ class _UsersScreenState extends State<UsersScreen> {
     return RefreshIndicator(
       onRefresh: _loadUsers,
       child: ListView.builder(
-        itemCount: _users.length,
+        itemCount: _filteredUsers.length,
         itemBuilder: (context, index) {
-          return _buildUserCard(_users[index]);
+          return _buildUserCard(_filteredUsers[index]);
         },
       ),
     );
